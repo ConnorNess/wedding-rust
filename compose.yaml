@@ -23,18 +23,7 @@ services:
             VITE_APP_ORIGIN: 'http://127.0.0.1:${WEDDING_PORT:-8090}'
         stop_grace_period: 30s
         healthcheck:
-            test:
-                [
-                    'CMD',
-                    'curl',
-                    '--fail',
-                    '--silent',
-                    '--max-time',
-                    '2',
-                    '--output',
-                    '/dev/null',
-                    'http://127.0.0.1:8000/up',
-                ]
+            test: ['CMD', 'sh', '/usr/local/bin/wedding-healthcheck']
             interval: 5s
             timeout: 3s
             start_period: 30m

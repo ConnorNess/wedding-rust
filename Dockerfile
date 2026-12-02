@@ -18,6 +18,7 @@ ENV CARGO_TARGET_DIR=/app/target \
 WORKDIR /app
 RUN mkdir -p /data
 COPY docker/start.sh /usr/local/bin/wedding-start
+COPY docker/healthcheck.sh /usr/local/bin/wedding-healthcheck
 EXPOSE 8000 5173
 ENTRYPOINT ["sh", "/usr/local/bin/wedding-start"]
 CMD ["develop"]

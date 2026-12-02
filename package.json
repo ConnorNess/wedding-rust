@@ -6,6 +6,7 @@
         "dev:server": "nodemon --legacy-watch --exitcrash --watch src --watch database --watch build.rs --watch Cargo.toml --watch Cargo.lock --watch .env --ext rs,toml,lock,env --delay 300ms --signal SIGTERM --exec \"cargo run --locked\"",
         "dev:queue": "nodemon --legacy-watch --exitcrash --watch src --watch database --watch build.rs --watch Cargo.toml --watch Cargo.lock --watch .env --ext rs,toml,lock,env --delay 300ms --signal SIGTERM --exec \"cargo run --locked --quiet -- queue:work\"",
         "dev:vite": "vp dev",
+        "start:release": "concurrently --kill-others --names server,queue \"target/release/wedding-rust\" \"target/release/wedding-rust queue:work\"",
         "build": "vp build",
         "build:ssr": "vp build && vp build --ssr",
         "ssr": "node bootstrap/ssr/app.js",
