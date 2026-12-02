@@ -29,8 +29,13 @@ export default defineConfig({
         wgslVitePlugin(),
     ]),
     server: {
-        host: 'localhost',
+        host: '0.0.0.0',
+        port: 5173,
+        strictPort: true,
+        origin: `http://127.0.0.1:${process.env.VITE_PORT ?? '5174'}`,
+        cors: { origin: process.env.VITE_APP_ORIGIN ?? 'http://127.0.0.1:8090' },
+        hmr: { host: '127.0.0.1', clientPort: Number(process.env.VITE_PORT ?? '5174') },
         // The app writes to storage/ and Cargo to target/: neither is a change to the frontend.
-        watch: { ignored: ['**/storage/**', '**/target/**'] },
+        watch: { usePolling: true, ignored: ['**/storage/**', '**/target/**'] },
     },
 });

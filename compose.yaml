@@ -1,0 +1,71 @@
+name: wedding-rust
+
+services:
+    app:
+        build:
+            context: .
+            target: development
+        init: true
+        working_dir: /app
+        env_file: .env
+        environment:
+            APP_ENV: local
+            APP_DEBUG: 'true'
+            APP_URL: 'http://127.0.0.1:${WEDDING_PORT:-8090}'
+            SERVER_HOST: 0.0.0.0
+            SERVER_PORT: '8000'
+            DB_CONNECTION: sqlite
+            DATABASE_URL: 'sqlite:///data/wedding.sqlite3?mode=rwc'
+            SESSION_DRIVER: database
+            CACHE_STORE: database
+            QUEUE_CONNECTION: database
+            VITE_PORT: '${WEDDING_VITE_PORT:-5174}'
+            VITE_APP_ORIGIN: 'http://127.0.0.1:${WEDDING_PORT:-8090}'
+        stop_grace_period: 30s
+        healthcheck:
+            test:
+                [
+                    'CMD',
+                    'curl',
+                    '--fail',
+                    '--silent',
+                    '--max-time',
+                    '2',
+                    '--output',
+                    '/dev/null',
+                    'http://127.0.0.1:8000/up',
+                ]
+            interval: 5s
+            timeout: 3s
+            start_period: 30m
+        ports:
+            - '127.0.0.1:${WEDDING_PORT:-8090}:8000'
+            - '127.0.0.1:${WEDDING_VITE_PORT:-5174}:5173'
+        volumes:
+            - .:/app
+            - cargo-registry:/usr/local/cargo/registry
+            - cargo-git:/usr/local/cargo/git
+            - build-cache:/app/target
+            - node-modules:/app/node_modules
+            - wedding-data:/data
+            - app-storage:/app/storage
+
+    sqlite-web:
+        image: ghcr.io/coleifer/sqlite-web@sha256:ec3c5811216fa5f7313e9f7269e1a1ca9c1f24f5f5ac3668c1f398c97afa362b
+        depends_on:
+            app:
+                condition: service_healthy
+        command: ['--read-only', '/data/wedding.sqlite3']
+        ports:
+            - '127.0.0.1:${WEDDING_DB_VIEWER_PORT:-8092}:8080'
+        volumes:
+            # Read-only SQLite queries can still require writable WAL coordination files.
+            - wedding-data:/data
+
+volumes:
+    cargo-registry:
+    cargo-git:
+    build-cache:
+    node-modules:
+    wedding-data:
+    app-storage:

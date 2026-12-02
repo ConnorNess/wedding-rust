@@ -1,0 +1,15 @@
+.git
+.starter
+.env
+.env.*
+!.env.example
+node_modules
+target
+storage
+public/build
+public/hot
+bootstrap/ssr
+backups
+*.sqlite*
+*.db
+*.db-*
