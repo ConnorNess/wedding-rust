@@ -1,0 +1,76 @@
+GUEST FACING
+Welcome
+	Names
+	Wedding date + countdown
+
+RSVP
+	Attendance
+	Plus ones
+	Dietary needs
+	Accessibility needs
+	RSVP deadline + countdown
+
+Wedding Details
+	Ceremony location
+	Reception location
+	Dress code
+	Parking
+
+Travel and stay
+	Transport
+	Accommodation
+
+Schedule
+	Timetable
+	Guest locations
+
+FAQs
+	Children
+	Gifts
+
+Gift Information
+	Registry
+	Honeymoon fund
+	Note of no gifts
+
+Contact page
+
+Photo Sharing
+	Post wedding location guests can upload images to
+
+
+ORGANIZER
+Guest list
+	Contact details
+	Grouping
+	Invitation status
+	RSVP status
+	Dietary notes
+	Accessibility notes
+
+Seating and tables
+	Layout
+	Assign guests to tables
+	(If wanna be super fancy, algorithm based matching)
+
+Checklists
+	Tasks
+	Deadlines
+	Things to check on
+
+Invoices
+	What to pay
+	Has it been paid
+
+Supplier management
+	Notes of who to contact
+	Can be linked to invoices
+
+Timetable management
+	What is shared to guests
+	What isn't shared to guests
+
+Notifications
+	RSVP updates
+	Deadlines
+	Due invoices
