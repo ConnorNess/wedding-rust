@@ -17,6 +17,7 @@
 .env.*
 !.env.example
 /.starter
+/backups
 *.sqlite*
 *.db
 *.db-*
