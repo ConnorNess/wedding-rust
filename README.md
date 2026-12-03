@@ -92,6 +92,21 @@ number of people can be Betrothed; roles make no assumptions about relationships
 
 ## Guest access and account setup
 
+Local development includes 12 sample users, created once by the
+`2026_12_03_000002_add_local_test_users` migration. It skips every environment
+except `APP_ENV=local` and never creates Admin accounts. Known sample credentials
+are for local testing only.
+
+| Username | Role | Password |
+| --- | --- | --- |
+| `test.alex`, `test.jordan`, `test.taylor` | Betrothed | `testing` |
+| `test.morgan`, `test.robin` | Chief attendant | `testing` |
+| `test.riley`, `test.casey`, `test.avery` | Wedding party | `testing` |
+
+Guest codes: Sam uses `TESTGUEST00000000001`, Charlie uses
+`TESTGUEST00000000002`, Jamie uses `TESTGUEST00000000003`, and Drew uses
+`TESTGUEST00000000004`. All 12 sample accounts are active.
+
 Create each person with their name, role and optional unique email. Guests receive
 a personal reusable link and a code; other non-admins receive a seven-day setup
 link to choose their own username and password. No email delivery is required.
