@@ -37,6 +37,16 @@ pub struct UpdateUser {
 pub async fn index(actor: Authenticated<User>) -> laravel::Result<Page> {
     actor.authorize(UserPolicy::manage, ()).await?;
     let users = User::query()
+        .in_order_of(
+            User::role,
+            [
+                Role::Admin,
+                Role::Betrothed,
+                Role::ChiefAttendant,
+                Role::WeddingParty,
+                Role::Guest,
+            ],
+        )
         .order_by(User::name.asc())
         .order_by(User::id.asc())
         .paginate(25)

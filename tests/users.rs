@@ -10,6 +10,46 @@ fn details(role: &str) -> serde_json::Value {
 }
 
 #[laravel::test]
+async fn users_are_sorted_by_tier_then_name_before_pagination(app: Application) -> laravel::Result<()> {
+    for index in (0..26).rev() {
+        laravel::model::create!(User {
+            name: format!("Guest {index:02}")
+        })
+        .await?;
+    }
+    for (name, role) in [
+        ("Zulu Partner", Role::Betrothed),
+        ("A Party", Role::WeddingParty),
+        ("Alpha Partner", Role::Betrothed),
+        ("A Attendant", Role::ChiefAttendant),
+    ] {
+        laravel::model::create!(User { name, role }).await?;
+    }
+    let actor = account(Role::Admin).await?;
+    app.get("/users")
+        .acting_as(&actor)
+        .with_session(json!({"account_access_version": actor.access_version}))
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("users.data.0.id", actor.id)
+        .equals("users.data.1.name", "Alpha Partner")
+        .equals("users.data.2.name", "Zulu Partner")
+        .equals("users.data.3.role", "chief_attendant")
+        .equals("users.data.4.role", "wedding_party")
+        .equals("users.data.5.name", "Guest 00")
+        .equals("users.data.24.name", "Guest 19");
+    app.get("/users?page=2")
+        .acting_as(&actor)
+        .with_session(json!({"account_access_version": actor.access_version}))
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("users.data.0.name", "Guest 20");
+    Ok(())
+}
+
+#[laravel::test]
 async fn visitors_are_redirected_to_login(app: Application) -> laravel::Result<()> {
     let target = account(Role::Guest).await?;
     for path in [
