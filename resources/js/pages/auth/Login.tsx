@@ -1,14 +1,11 @@
-import { Form, Link } from '@inertiajs/react';
+import { Form } from '@inertiajs/react';
 
 export default function Login() {
     return (
         <main className="min-h-screen bg-zinc-50 px-6 py-16 text-zinc-900">
             <div className="mx-auto max-w-md">
-                <Link href="/" className="text-sm underline">
-                    Back to home
-                </Link>
-                <h1 className="mt-8 text-3xl font-semibold">Sign in</h1>
-                <p className="mt-3 text-zinc-600">Use the account details provided by the site administrator.</p>
+                <h1 className="text-3xl font-semibold">Welcome</h1>
+                <p className="mt-3 text-zinc-600">Sign in to view the wedding website.</p>
                 <Form action="/login" method="post" resetOnSuccess={['password']} className="mt-8 flex flex-col gap-5">
                     {({ errors, processing }) => (
                         <>

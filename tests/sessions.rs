@@ -44,8 +44,15 @@ async fn logout_ends_the_session(app: Application) -> laravel::Result<()> {
     app.post("/logout")
         .acting_as(&user)
         .await
-        .assert_redirect_to("/")
+        .assert_redirect_to("/login")
         .assert_guest();
+    Ok(())
+}
+
+#[laravel::test]
+async fn signed_in_users_skip_the_login_landing_page(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    app.get("/login").acting_as(&user).await.assert_redirect_to("/");
     Ok(())
 }
 

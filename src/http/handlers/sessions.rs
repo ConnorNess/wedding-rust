@@ -38,5 +38,5 @@ pub async fn store(auth: Auth<User>, form: ValidRequest<Login>) -> laravel::Resu
 pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {
     auth.logout().await?;
     inertia.clear_history();
-    Ok(Redirect::to("/"))
+    Ok(Redirect::to("/login"))
 }

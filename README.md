@@ -71,6 +71,8 @@ Remove the provisioning settings and mount after setup if preferred.
 
 Admin accounts are provisioned only through commands or startup. Other users are
 created by an Admin in the Users section; public registration is unavailable.
+The website requires login: visitors land on the sign-in page, and signing out
+returns them there. Signed-in users can access the home page.
 The roles are Admin, Betrothed, Chief attendant, Wedding party and Guest. Any
 number of people can be Betrothed; roles make no assumptions about relationships.
 
