@@ -2,6 +2,8 @@ use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
+use laravel::{auth::policy, prelude::Enum};
+use serde::{Deserialize, Serialize};
 
 #[model]
 #[derive(Authenticatable)]
@@ -9,6 +11,8 @@ pub struct User {
     pub id: i64,
     pub name: String,
     pub email: String,
+    #[default]
+    pub role: Role,
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
     pub password: PasswordHash,
@@ -16,6 +20,25 @@ pub struct User {
     pub remember_token: Option<RememberToken>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    Admin,
+    Betrothed,
+    ChiefAttendant,
+    WeddingParty,
+    Guest,
+}
+
+pub struct UserPolicy;
+
+#[policy]
+impl UserPolicy {
+    pub fn manage(user: &User) -> bool {
+        user.role == Role::Admin
+    }
 }
 
 #[factory(User)]
