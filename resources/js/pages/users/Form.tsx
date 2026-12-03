@@ -1,8 +1,9 @@
-import { Form, Link } from '@inertiajs/react';
+import { Form, Link, usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import AccountNav from '../../components/account-nav';
-import AccessNotice from '../../components/access-notice';
+import AccessControls from '../../components/access-controls';
 
-type Account = { id: number; name: string; email: string | null; role: string };
+type Account = { id: number; name: string; email: string | null; role: string; access_status: string };
 const roles = [
     ['betrothed', 'Betrothed'],
     ['chief_attendant', 'Chief attendant'],
@@ -12,6 +13,12 @@ const roles = [
 
 export default function UserForm({ account }: { account: Account | null }) {
     const editing = account !== null;
+    const [role, setRole] = useState(account?.role ?? 'guest');
+    const { status } = usePage<{ status: string | null }>().props;
+    useEffect(() => {
+        setRole(account?.role ?? 'guest');
+    }, [account?.id, account?.role]);
+    const roleChanged = editing && role !== account.role;
     return (
         <main className="min-h-screen bg-zinc-50 px-6 py-12 text-zinc-900">
             <div className="mx-auto max-w-2xl">
@@ -20,7 +27,12 @@ export default function UserForm({ account }: { account: Account | null }) {
                 <p className="mt-3 text-zinc-600">
                     Create a person, then share their personal access or account setup link.
                 </p>
-                <AccessNotice guest={account?.role === 'guest'} />
+                {account && <p className="mt-3 text-sm text-zinc-600">Access: {account.access_status}</p>}
+                {status && (
+                    <p role="status" className="mt-4 text-sm text-green-800">
+                        {status}
+                    </p>
+                )}
                 <Form
                     action={editing ? `/users/${account.id}` : '/users'}
                     method={editing ? 'put' : 'post'}
@@ -68,7 +80,8 @@ export default function UserForm({ account }: { account: Account | null }) {
                                 Role
                                 <select
                                     name="role"
-                                    defaultValue={account?.role ?? 'guest'}
+                                    value={role}
+                                    onChange={(event) => setRole(event.target.value)}
                                     required
                                     className="rounded-lg border border-zinc-300 bg-white p-3"
                                     aria-invalid={!!errors.role}
@@ -86,6 +99,30 @@ export default function UserForm({ account }: { account: Account | null }) {
                                     </span>
                                 )}
                             </label>
+                            {roleChanged && (
+                                <div className="rounded-lg bg-amber-50 p-4 text-sm">
+                                    <p>
+                                        Changing roles signs out all of this person's sessions. Switching between Guest
+                                        and another role also replaces their sign-in method. This includes your own
+                                        session if you are editing yourself.
+                                    </p>
+                                    <label className="mt-3 flex items-start gap-2">
+                                        <input
+                                            type="checkbox"
+                                            name="confirm_access_change"
+                                            value="1"
+                                            required
+                                            className="mt-1"
+                                        />
+                                        I confirm this role and access change.
+                                    </label>
+                                    {errors.confirm_access_change && (
+                                        <p role="alert" className="mt-2 text-red-700">
+                                            {errors.confirm_access_change}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
                             <div className="flex items-center gap-5">
                                 <button
                                     disabled={processing}
@@ -100,6 +137,7 @@ export default function UserForm({ account }: { account: Account | null }) {
                         </>
                     )}
                 </Form>
+                {account && <AccessControls accountId={account.id} />}
             </div>
         </main>
     );

@@ -123,7 +123,7 @@ async fn betrotheds_can_create_each_non_admin_role(app: Application) -> laravel:
             .await
             .assert_ok()
             .assert_inertia()
-            .component("users/Form")
+            .component("users/Access")
             .has_flash("access");
         let saved = User::query()
             .filter(User::email.eq(format!("person{index}@example.com")))
@@ -145,17 +145,20 @@ async fn admins_can_edit_a_users_details_and_role(app: Application) -> laravel::
     app.put(&path)
         .acting_as(&admin)
         .with_session(json!({"account_access_version": admin.access_version}))
-        .json(json!({"name": "New name", "email": target.email, "role": "betrothed"}))
+        .json(json!({"name": "New name", "email": target.email, "role": "betrothed", "confirm_access_change": true}))
         .await
-        .assert_redirect_to("/users");
+        .assert_ok()
+        .assert_inertia()
+        .component("users/Access")
+        .has_flash("access");
     let saved = User::find_or_fail(target.id).await?;
     assert_eq!(saved.name, "New name");
     assert_eq!(saved.role, Role::Betrothed);
-    assert!(laravel::hash::check("password", saved.password.as_ref().unwrap()).await);
+    assert!(saved.password.is_none());
     app.put(&path)
         .acting_as(&admin)
         .with_session(json!({"account_access_version": admin.access_version}))
-        .json(json!({"name": "New name", "email": "NEW@example.com", "role": "wedding_party"}))
+        .json(json!({"name": "New name", "email": "NEW@example.com", "role": "wedding_party", "confirm_access_change": true}))
         .await
         .assert_redirect_to("/users");
     assert_eq!(

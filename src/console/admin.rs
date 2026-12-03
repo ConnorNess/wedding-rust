@@ -1,5 +1,5 @@
 use laravel::console::{Console, command};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::validation::Validate;
 use serde::Deserialize;
 
@@ -94,6 +94,35 @@ async fn save_admin(details: AdminDetails, password: &str, console: &mut Console
     })
     .await?;
     console.success("Admin account created.");
+    Ok(0)
+}
+
+/// Reset an administrator's password and revoke their existing sessions.
+#[command("admin:reset-password")]
+async fn reset_password(username: String, console: &mut Console) -> laravel::Result<u8> {
+    let Some(mut user) = User::query()
+        .filter(User::username.eq(username.trim().to_ascii_lowercase()) & User::role.eq(Role::Admin))
+        .first()
+        .await?
+    else {
+        console.error("No administrator has that username.");
+        return Ok(1);
+    };
+    let password = console.password("Choose an admin password").required(true).await?;
+    if password.chars().count() < 6 || password.len() > 72 {
+        console.error("Use at least 6 characters and at most 72 bytes.");
+        return Ok(1);
+    }
+    laravel::db::transaction(async |_| {
+        update!(user {
+            password: &password,
+            remember_token: None::<laravel::auth::RememberToken>
+        })
+        .await?;
+        crate::actions::access::invalidate_sessions(user.id).await
+    })
+    .await?;
+    console.success("Admin password reset; previous sessions revoked.");
     Ok(0)
 }
 

@@ -1,7 +1,7 @@
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
-use crate::http::handlers::{activations, guest_sessions, sessions, users, welcome};
+use crate::http::handlers::{activations, guest_sessions, sessions, user_access, users, welcome};
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 
 pub fn routes(route: &mut Router) {
@@ -21,6 +21,8 @@ pub fn routes(route: &mut Router) {
         route.post("/users", users::store);
         route.get("/users/{user}/edit", users::edit);
         route.put("/users/{user}", users::update);
+        route.post("/users/{user}/access", user_access::store);
+        route.delete("/users/{user}/access", user_access::destroy);
     });
 
     route

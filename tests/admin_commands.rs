@@ -45,3 +45,20 @@ async fn command_rejects_a_short_password(app: Application) {
         .assert_failed();
     app.assert_database_count("users", 0).await;
 }
+
+#[laravel::test]
+async fn admins_can_reset_their_password_only_through_the_command(app: Application) -> laravel::Result<()> {
+    let user = User::factory().state(|user, _| user.role(Role::Admin)).create().await?;
+    app.command_args(["admin:reset-password", user.username.as_deref().unwrap()])
+        .expects_password("Choose an admin password", "simple")
+        .await
+        .assert_successful();
+    let saved = User::find_or_fail(user.id).await?;
+    assert!(laravel::hash::check("simple", saved.password.as_ref().unwrap()).await);
+    assert!(saved.access_version > user.access_version);
+    let guest = User::factory().create().await?;
+    app.command_args(["admin:reset-password", guest.username.as_deref().unwrap()])
+        .await
+        .assert_failed();
+    Ok(())
+}

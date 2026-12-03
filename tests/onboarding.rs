@@ -151,3 +151,46 @@ async fn guests_cannot_use_password_sign_in(app: Application) -> laravel::Result
         .assert_guest();
     Ok(())
 }
+
+#[laravel::test]
+async fn failed_forms_do_not_flash_access_secrets(app: Application) -> laravel::Result<()> {
+    let user = create!(User {
+        name: "Attendant",
+        role: Role::ChiefAttendant
+    })
+    .await?;
+    let token = access::issue(user.id, AccessPurpose::AccountSetup).await?;
+    app.post("/activate")
+        .from("/activate")
+        .form([
+            ("token", token.as_str()),
+            ("username", "invalid username"),
+            ("password", "simple"),
+            ("password_confirmation", "simple"),
+        ])
+        .await
+        .assert_invalid(&["username"])
+        .assert_session_missing_input("token")
+        .assert_session_missing_input("password");
+    app.post("/access")
+        .from("/access")
+        .form([("code", "invalid-secret")])
+        .await
+        .assert_invalid(&["code"])
+        .assert_session_missing_input("code");
+    Ok(())
+}
+
+#[laravel::test]
+async fn guest_access_attempts_are_throttled(app: Application) {
+    for _ in 0..10 {
+        app.post("/access")
+            .json(json!({"code": "invalid"}))
+            .await
+            .assert_status(422);
+    }
+    app.post("/access")
+        .json(json!({"code": "invalid"}))
+        .await
+        .assert_status(429);
+}
