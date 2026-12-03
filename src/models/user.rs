@@ -39,6 +39,10 @@ impl UserPolicy {
     pub fn manage(user: &User) -> bool {
         user.role == Role::Admin
     }
+
+    pub fn update(user: &User, target: &User) -> bool {
+        user.role == Role::Admin && target.role != Role::Admin
+    }
 }
 
 #[factory(User)]

@@ -1,0 +1,226 @@
+use app::models::{Role, User};
+use laravel::testing::prelude::*;
+
+async fn account(role: Role) -> laravel::Result<User> {
+    User::factory().state(move |user, _| user.role(role)).create().await
+}
+
+fn details(role: &str) -> serde_json::Value {
+    json!({ "name": "Alex", "email": "alex@example.com", "role": role, "password": "a-long-test-password" })
+}
+
+#[laravel::test]
+async fn visitors_are_redirected_to_login(app: Application) -> laravel::Result<()> {
+    let target = account(Role::Guest).await?;
+    for path in [
+        "/users".to_owned(),
+        "/users/create".to_owned(),
+        format!("/users/{}/edit", target.id),
+    ] {
+        app.get(&path).await.assert_redirect_to("/login");
+    }
+    app.post("/users")
+        .form([("name", "Alex")])
+        .await
+        .assert_redirect_to("/login");
+    app.put(format!("/users/{}", target.id))
+        .form([("name", "Alex")])
+        .await
+        .assert_redirect_to("/login");
+    Ok(())
+}
+
+#[laravel::test]
+async fn every_non_admin_role_is_denied_user_management(app: Application) -> laravel::Result<()> {
+    let target = account(Role::Guest).await?;
+    for role in [Role::Betrothed, Role::ChiefAttendant, Role::WeddingParty, Role::Guest] {
+        let actor = account(role).await?;
+        app.get("/users").acting_as(&actor).await.assert_forbidden();
+        app.get("/users/create").acting_as(&actor).await.assert_forbidden();
+        app.get(format!("/users/{}/edit", target.id))
+            .acting_as(&actor)
+            .await
+            .assert_forbidden();
+        app.post("/users")
+            .acting_as(&actor)
+            .json(details("guest"))
+            .await
+            .assert_forbidden();
+        app.put(format!("/users/{}", target.id))
+            .acting_as(&actor)
+            .json(details("betrothed"))
+            .await
+            .assert_forbidden();
+    }
+    let saved = User::find_or_fail(target.id).await?;
+    assert_eq!(saved.role, Role::Guest);
+    assert_eq!(saved.name, target.name);
+    Ok(())
+}
+
+#[laravel::test]
+async fn admins_can_view_user_pages_without_exposing_secrets(app: Application) -> laravel::Result<()> {
+    let admin = account(Role::Admin).await?;
+    let target = account(Role::Guest).await?;
+    app.get("/users")
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("users/Index")
+        .has("users.data")
+        .missing("users.data.0.password")
+        .missing("users.data.0.remember_token");
+    app.get("/users/create")
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("users/Form");
+    app.get(format!("/users/{}/edit", target.id))
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("users/Form")
+        .missing("account.password")
+        .missing("account.remember_token");
+    Ok(())
+}
+
+#[laravel::test]
+async fn admins_can_create_each_non_admin_role(app: Application) -> laravel::Result<()> {
+    let admin = account(Role::Admin).await?;
+    for (index, (value, role)) in [
+        ("betrothed", Role::Betrothed),
+        ("chief_attendant", Role::ChiefAttendant),
+        ("wedding_party", Role::WeddingParty),
+        ("guest", Role::Guest),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut input = details(value);
+        input["email"] = json!(format!("PERSON{index}@example.com"));
+        app.post("/users")
+            .acting_as(&admin)
+            .json(input)
+            .await
+            .assert_redirect_to("/users");
+        let saved = User::query()
+            .filter(User::email.eq(format!("person{index}@example.com")))
+            .first()
+            .await?
+            .unwrap();
+        assert_eq!(saved.role, role);
+        assert!(laravel::hash::check("a-long-test-password", &saved.password).await);
+    }
+    Ok(())
+}
+
+#[laravel::test]
+async fn admins_can_edit_a_users_details_and_role(app: Application) -> laravel::Result<()> {
+    let admin = account(Role::Admin).await?;
+    let target = account(Role::Guest).await?;
+    let path = format!("/users/{}", target.id);
+    app.put(&path)
+        .acting_as(&admin)
+        .json(json!({"name": "New name", "email": target.email, "role": "betrothed"}))
+        .await
+        .assert_redirect_to("/users");
+    let saved = User::find_or_fail(target.id).await?;
+    assert_eq!(saved.name, "New name");
+    assert_eq!(saved.role, Role::Betrothed);
+    assert!(laravel::hash::check("password", &saved.password).await);
+    app.put(&path)
+        .acting_as(&admin)
+        .json(json!({"name": "New name", "email": "NEW@example.com", "role": "wedding_party"}))
+        .await
+        .assert_redirect_to("/users");
+    assert_eq!(User::find_or_fail(target.id).await?.email, "new@example.com");
+    Ok(())
+}
+
+#[laravel::test]
+async fn forged_admin_roles_are_rejected(app: Application) -> laravel::Result<()> {
+    let admin = account(Role::Admin).await?;
+    let target = account(Role::Guest).await?;
+    app.post("/users")
+        .acting_as(&admin)
+        .json(details("admin"))
+        .await
+        .assert_status(422)
+        .assert_invalid(&["role"]);
+    app.put(format!("/users/{}", target.id))
+        .acting_as(&admin)
+        .json(details("admin"))
+        .await
+        .assert_status(422)
+        .assert_invalid(&["role"]);
+    assert_eq!(User::find_or_fail(target.id).await?.role, Role::Guest);
+    app.assert_database_count("users", 2).await;
+    Ok(())
+}
+
+#[laravel::test]
+async fn admin_accounts_cannot_be_edited_on_the_web(app: Application) -> laravel::Result<()> {
+    let admin = account(Role::Admin).await?;
+    for target in [&admin, &account(Role::Admin).await?] {
+        app.get(format!("/users/{}/edit", target.id))
+            .acting_as(&admin)
+            .await
+            .assert_forbidden();
+        app.put(format!("/users/{}", target.id))
+            .acting_as(&admin)
+            .json(details("guest"))
+            .await
+            .assert_forbidden();
+        assert_eq!(User::find_or_fail(target.id).await?.role, Role::Admin);
+    }
+    Ok(())
+}
+
+#[laravel::test]
+async fn invalid_user_details_are_rejected(app: Application) -> laravel::Result<()> {
+    let admin = account(Role::Admin).await?;
+    let target = account(Role::Guest).await?;
+    app.post("/users")
+        .acting_as(&admin)
+        .json(json!({"name": "", "email": "invalid", "role": "unknown", "password": "short"}))
+        .await
+        .assert_status(422)
+        .assert_invalid(&["name", "email", "role", "password"]);
+    let mut duplicate = details("guest");
+    duplicate["email"] = json!(target.email);
+    app.post("/users")
+        .acting_as(&admin)
+        .json(duplicate)
+        .await
+        .assert_status(422)
+        .assert_invalid(&["email"]);
+    app.put(format!("/users/{}", target.id))
+        .acting_as(&admin)
+        .json(json!({"name": "Alex", "email": admin.email, "role": "guest"}))
+        .await
+        .assert_status(422)
+        .assert_invalid(&["email"]);
+    app.assert_database_count("users", 2).await;
+    Ok(())
+}
+
+#[laravel::test]
+async fn login_returns_admins_to_the_requested_users_page(app: Application) -> laravel::Result<()> {
+    let admin = account(Role::Admin).await?;
+    app.get("/users")
+        .follow_redirects()
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("auth/Login");
+    app.post("/login")
+        .with_session(json!({"url.intended": "/users"}))
+        .form([("email", admin.email.as_str()), ("password", "password")])
+        .await
+        .assert_redirect_to("/users");
+    Ok(())
+}

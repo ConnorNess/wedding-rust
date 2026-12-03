@@ -11,6 +11,11 @@ export default function AccountNav() {
             {user ? (
                 <>
                     <span>Signed in as {user.name}</span>
+                    {user.role === 'admin' && (
+                        <Link href="/users" className="underline">
+                            Users
+                        </Link>
+                    )}
                     <Form action="/logout" method="post">
                         {({ processing }) => (
                             <button disabled={processing} className="underline disabled:opacity-50">
