@@ -24,9 +24,11 @@ if [ "$mode" = deploy ]; then
     cargo build --locked --release
     npm run build
     target/release/wedding-rust migrate --force
+    target/release/wedding-rust admin:bootstrap
     exec npm run start:release
 fi
 
 cargo build --locked
 target/debug/wedding-rust migrate --force
+target/debug/wedding-rust admin:bootstrap
 exec npm run dev

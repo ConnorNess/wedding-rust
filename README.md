@@ -35,6 +35,45 @@ Keep `.env` and its `APP_KEY` across restarts. Startup never generates a new key
 Keep an existing `.env` when updating or restoring a checkout. Generate a separate
 key once for each new environment.
 
+## Administrator provisioning
+
+Create an administrator interactively with a hidden password prompt (12 characters
+minimum, 72 bytes maximum):
+
+```sh
+docker compose exec app target/debug/wedding-rust admin:create "Site owner" owner@example.com
+```
+
+On a deployment, use `target/release/wedding-rust` and both Compose files.
+The command refuses to overwrite or promote any existing account.
+
+For unattended startup, set `WEDDING_ADMIN_NAME`, `WEDDING_ADMIN_EMAIL`, and
+`WEDDING_ADMIN_PASSWORD_FILE` in the container environment. Mount a UTF-8 password
+file at that container path with a read-only volume or Docker secret; the file
+may end with a newline. For example, add this to a private Compose override:
+
+```yaml
+services:
+    app:
+        environment:
+            WEDDING_ADMIN_NAME: 'Site owner'
+            WEDDING_ADMIN_EMAIL: owner@example.com
+            WEDDING_ADMIN_PASSWORD_FILE: /run/secrets/wedding_admin_password
+        volumes:
+            - ./storage/app/admin-password:/run/secrets/wedding_admin_password:ro
+```
+
+Keep the password file outside version control. Startup provisions the Admin after
+migrations, before serving requests. Repeated startup leaves an existing Admin's
+name and credentials unchanged; an email belonging to another role causes an error.
+Incomplete configuration or an unreadable password file for a new Admin stops startup.
+Remove the provisioning settings and mount after setup if preferred.
+
+Admin accounts are provisioned only through commands or startup. Other users are
+created by an Admin in the Users section; public registration is unavailable.
+The roles are Admin, Betrothed, Chief attendant, Wedding party and Guest. Any
+number of people can be Betrothed; roles make no assumptions about relationships.
+
 ## Homelab deployment
 
 Use a dedicated checkout on the homelab host, for example `~/docker/wedding-rust`.
