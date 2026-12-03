@@ -16,6 +16,8 @@ pub struct Deployment {
 pub struct AdminBootstrap {
     #[env("WEDDING_ADMIN_NAME")]
     pub name: Option<String>,
+    #[env("WEDDING_ADMIN_USERNAME")]
+    pub username: Option<String>,
     #[env("WEDDING_ADMIN_EMAIL")]
     pub email: Option<String>,
     #[env("WEDDING_ADMIN_PASSWORD_FILE")]

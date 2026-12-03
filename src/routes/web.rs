@@ -1,13 +1,17 @@
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
-use crate::http::handlers::{sessions, users, welcome};
+use crate::http::handlers::{activations, guest_sessions, sessions, users, welcome};
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", sessions::create);
         route.post("/login", sessions::store);
+        route.get("/access", guest_sessions::create);
+        route.post("/access", guest_sessions::store);
+        route.get("/activate", activations::create);
+        route.post("/activate", activations::store);
     });
     route.middleware(Authenticate).group(|route| {
         route.get("/", welcome::show);

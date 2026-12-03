@@ -1,7 +1,8 @@
 import { Form, Link } from '@inertiajs/react';
 import AccountNav from '../../components/account-nav';
+import AccessNotice from '../../components/access-notice';
 
-type Account = { id: number; name: string; email: string; role: string };
+type Account = { id: number; name: string; email: string | null; role: string };
 const roles = [
     ['betrothed', 'Betrothed'],
     ['chief_attendant', 'Chief attendant'],
@@ -16,11 +17,13 @@ export default function UserForm({ account }: { account: Account | null }) {
             <div className="mx-auto max-w-2xl">
                 <AccountNav />
                 <h1 className="mt-10 text-3xl font-semibold">{editing ? 'Edit user' : 'Create user'}</h1>
-                <p className="mt-3 text-zinc-600">Give each person their own account and one role.</p>
+                <p className="mt-3 text-zinc-600">
+                    Create a person, then share their personal access or account setup link.
+                </p>
+                <AccessNotice guest={account?.role === 'guest'} />
                 <Form
                     action={editing ? `/users/${account.id}` : '/users'}
                     method={editing ? 'put' : 'post'}
-                    resetOnSuccess={['password']}
                     className="mt-8 flex flex-col gap-5"
                 >
                     {({ errors, processing }) => (
@@ -35,7 +38,7 @@ export default function UserForm({ account }: { account: Account | null }) {
                                 },
                                 {
                                     name: 'email',
-                                    label: 'Email address',
+                                    label: 'Email address (optional)',
                                     type: 'email',
                                     value: account?.email ?? '',
                                     autoComplete: 'off',
@@ -49,7 +52,7 @@ export default function UserForm({ account }: { account: Account | null }) {
                                         defaultValue={field.value}
                                         autoComplete={field.autoComplete}
                                         maxLength={255}
-                                        required
+                                        required={field.name === 'name'}
                                         className="rounded-lg border border-zinc-300 bg-white p-3"
                                         aria-invalid={!!errors[field.name]}
                                         aria-describedby={errors[field.name] ? `${field.name}-error` : undefined}
@@ -83,30 +86,6 @@ export default function UserForm({ account }: { account: Account | null }) {
                                     </span>
                                 )}
                             </label>
-                            {!editing && (
-                                <label className="flex flex-col gap-2">
-                                    Password
-                                    <input
-                                        name="password"
-                                        type="password"
-                                        autoComplete="new-password"
-                                        minLength={6}
-                                        required
-                                        className="rounded-lg border border-zinc-300 bg-white p-3"
-                                        aria-invalid={!!errors.password}
-                                        aria-describedby="password-hint password-error"
-                                    />
-                                    <span id="password-hint" className="text-sm text-zinc-600">
-                                        At least 6 characters, up to 72 bytes. Share these sign-in details privately
-                                        with the user.
-                                    </span>
-                                    {errors.password && (
-                                        <span id="password-error" role="alert" className="text-sm text-red-700">
-                                            {errors.password}
-                                        </span>
-                                    )}
-                                </label>
-                            )}
                             <div className="flex items-center gap-5">
                                 <button
                                     disabled={processing}

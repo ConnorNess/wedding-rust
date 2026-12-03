@@ -9,7 +9,7 @@ const roleLabels: Record<string, string> = {
     guest: 'Guest',
 };
 
-type Account = { id: number; name: string; email: string; role: string };
+type Account = { id: number; name: string; email: string | null; role: string };
 type Props = {
     users: {
         data: Account[];
@@ -59,7 +59,7 @@ export default function Users({ users }: Props) {
                             {users.data.map((account) => (
                                 <tr key={account.id} className="border-t border-zinc-200">
                                     <td className="px-5 py-4 font-medium">{account.name}</td>
-                                    <td className="px-5 py-4">{account.email}</td>
+                                    <td className="px-5 py-4">{account.email ?? '—'}</td>
                                     <td className="px-5 py-4">{roleLabels[account.role]}</td>
                                     <td className="px-5 py-4">
                                         {account.role === 'admin' ? (

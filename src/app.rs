@@ -2,7 +2,7 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
 use crate::config::services::Deployment;
-use crate::http::middleware::{HandleInertiaRequests, example_middleware};
+use crate::http::middleware::{HandleInertiaRequests, ensure_account_access};
 use crate::models::User;
 use crate::routes;
 
@@ -25,8 +25,8 @@ pub fn configure() -> ApplicationBuilder {
                 middleware.trust_proxies(proxies.split(',').map(str::trim).filter(|proxy| !proxy.is_empty()));
             }
             middleware.web(|web| {
-                web.append(inertia::middleware(HandleInertiaRequests))
-                    .append(example_middleware);
+                web.append(ensure_account_access)
+                    .append(inertia::middleware(HandleInertiaRequests));
             });
         })
 }

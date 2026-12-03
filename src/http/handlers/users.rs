@@ -1,10 +1,11 @@
-use laravel::hash::Password;
+use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::models::{Role, User, UserPolicy};
+use crate::actions::access;
+use crate::models::{AccessPurpose, Role, User, UserPolicy};
 
 #[laravel::input]
 #[validate(authorize(UserPolicy::manage))]
@@ -12,12 +13,10 @@ pub struct NewUser {
     #[validate(required, max_length(255))]
     name: String,
     #[transform(lowercase)]
-    #[validate(required, email, max_length(255), unique(User::email))]
-    email: String,
+    #[validate(email, max_length(255), unique(User::email))]
+    email: Option<String>,
     #[validate(required)]
     role: Role,
-    #[validate(required, min_length(6))]
-    password: Password,
 }
 
 #[laravel::input]
@@ -26,8 +25,8 @@ pub struct UpdateUser {
     #[validate(required, max_length(255))]
     name: String,
     #[transform(lowercase)]
-    #[validate(required, email, max_length(255), unique(User::email, ignore = route("user")))]
-    email: String,
+    #[validate(email, max_length(255), unique(User::email, ignore = route("user")))]
+    email: Option<String>,
     #[validate(required)]
     role: Role,
 }
@@ -47,18 +46,27 @@ pub async fn create(actor: Authenticated<User>) -> laravel::Result<Page> {
     Ok(inertia::render("users/Form", props! { account => None::<User> }))
 }
 
-pub async fn store(Valid(input): Valid<NewUser>) -> laravel::Result<Redirect> {
+pub async fn store(Valid(input): Valid<NewUser>) -> laravel::Result<Page> {
     if input.role == Role::Admin {
         invalid!(role => "Admin accounts can only be created through the command line or startup configuration.");
     }
-    create!(User {
-        name: input.name,
-        email: input.email,
-        role: input.role,
-        password: &input.password
+    let (user, secret) = db::transaction(async |_| {
+        let user = create!(User {
+            name: input.name,
+            email: input.email,
+            role: input.role
+        })
+        .await?;
+        let purpose = if user.role == Role::Guest {
+            AccessPurpose::GuestAccess
+        } else {
+            AccessPurpose::AccountSetup
+        };
+        let secret = access::issue(user.id, purpose).await?;
+        Ok((User::find_or_fail(user.id).await?, secret))
     })
     .await?;
-    Ok(Redirect::to("/users").with("status", "User created."))
+    Ok(inertia::render("users/Form", props! { account => user }).flash("access", secret))
 }
 
 pub async fn edit(actor: Authenticated<User>, user: User) -> laravel::Result<Page> {

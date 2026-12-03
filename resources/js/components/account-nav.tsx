@@ -11,7 +11,7 @@ export default function AccountNav() {
             {user ? (
                 <>
                     <span>Signed in as {user.name}</span>
-                    {user.role === 'admin' && (
+                    {(user.role === 'admin' || user.role === 'betrothed') && (
                         <Link href="/users" className="underline">
                             Users
                         </Link>

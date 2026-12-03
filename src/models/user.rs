@@ -11,6 +11,7 @@ pub struct User {
     pub id: i64,
     pub name: String,
     pub email: Option<String>,
+    #[auth(username)]
     pub username: Option<String>,
     #[default]
     #[serde(skip)]
@@ -41,11 +42,11 @@ pub struct UserPolicy;
 #[policy]
 impl UserPolicy {
     pub fn manage(user: &User) -> bool {
-        user.role == Role::Admin
+        matches!(user.role, Role::Admin | Role::Betrothed)
     }
 
     pub fn update(user: &User, target: &User) -> bool {
-        user.role == Role::Admin && target.role != Role::Admin
+        matches!(user.role, Role::Admin | Role::Betrothed) && target.role != Role::Admin
     }
 }
 
@@ -57,6 +58,7 @@ impl UserFactory {
         create!(User {
             name: fake.name(),
             email: fake.unique().email(),
+            username: laravel::str::random(16).to_ascii_lowercase(),
             email_verified_at: laravel::now(),
             password: "password",
         })

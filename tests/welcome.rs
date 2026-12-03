@@ -17,6 +17,7 @@ async fn signed_in_users_can_view_the_welcome_page(app: Application) -> laravel:
     let user = User::factory().create().await?;
     app.get("/")
         .acting_as(&user)
+        .with_session(json!({"account_access_version": user.access_version}))
         .await
         .assert_ok()
         .assert_inertia()

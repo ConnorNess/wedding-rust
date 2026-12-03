@@ -6,7 +6,7 @@ async fn account(role: Role) -> laravel::Result<User> {
 }
 
 fn details(role: &str) -> serde_json::Value {
-    json!({ "name": "Alex", "email": "alex@example.com", "role": role, "password": "simple" })
+    json!({ "name": "Alex", "email": "alex@example.com", "role": role })
 }
 
 #[laravel::test]
@@ -31,23 +31,34 @@ async fn visitors_are_redirected_to_login(app: Application) -> laravel::Result<(
 }
 
 #[laravel::test]
-async fn every_non_admin_role_is_denied_user_management(app: Application) -> laravel::Result<()> {
+async fn lower_tiers_are_denied_user_management(app: Application) -> laravel::Result<()> {
     let target = account(Role::Guest).await?;
-    for role in [Role::Betrothed, Role::ChiefAttendant, Role::WeddingParty, Role::Guest] {
+    for role in [Role::ChiefAttendant, Role::WeddingParty, Role::Guest] {
         let actor = account(role).await?;
-        app.get("/users").acting_as(&actor).await.assert_forbidden();
-        app.get("/users/create").acting_as(&actor).await.assert_forbidden();
+        app.get("/users")
+            .acting_as(&actor)
+            .with_session(json!({"account_access_version": actor.access_version}))
+            .await
+            .assert_forbidden();
+        app.get("/users/create")
+            .acting_as(&actor)
+            .with_session(json!({"account_access_version": actor.access_version}))
+            .await
+            .assert_forbidden();
         app.get(format!("/users/{}/edit", target.id))
             .acting_as(&actor)
+            .with_session(json!({"account_access_version": actor.access_version}))
             .await
             .assert_forbidden();
         app.post("/users")
             .acting_as(&actor)
+            .with_session(json!({"account_access_version": actor.access_version}))
             .json(details("guest"))
             .await
             .assert_forbidden();
         app.put(format!("/users/{}", target.id))
             .acting_as(&actor)
+            .with_session(json!({"account_access_version": actor.access_version}))
             .json(details("betrothed"))
             .await
             .assert_forbidden();
@@ -64,6 +75,7 @@ async fn admins_can_view_user_pages_without_exposing_secrets(app: Application) -
     let target = account(Role::Guest).await?;
     app.get("/users")
         .acting_as(&admin)
+        .with_session(json!({"account_access_version": admin.access_version}))
         .await
         .assert_ok()
         .assert_inertia()
@@ -73,12 +85,14 @@ async fn admins_can_view_user_pages_without_exposing_secrets(app: Application) -
         .missing("users.data.0.remember_token");
     app.get("/users/create")
         .acting_as(&admin)
+        .with_session(json!({"account_access_version": admin.access_version}))
         .await
         .assert_ok()
         .assert_inertia()
         .component("users/Form");
     app.get(format!("/users/{}/edit", target.id))
         .acting_as(&admin)
+        .with_session(json!({"account_access_version": admin.access_version}))
         .await
         .assert_ok()
         .assert_inertia()
@@ -89,8 +103,8 @@ async fn admins_can_view_user_pages_without_exposing_secrets(app: Application) -
 }
 
 #[laravel::test]
-async fn admins_can_create_each_non_admin_role(app: Application) -> laravel::Result<()> {
-    let admin = account(Role::Admin).await?;
+async fn betrotheds_can_create_each_non_admin_role(app: Application) -> laravel::Result<()> {
+    let admin = account(Role::Betrothed).await?;
     for (index, (value, role)) in [
         ("betrothed", Role::Betrothed),
         ("chief_attendant", Role::ChiefAttendant),
@@ -104,16 +118,21 @@ async fn admins_can_create_each_non_admin_role(app: Application) -> laravel::Res
         input["email"] = json!(format!("PERSON{index}@example.com"));
         app.post("/users")
             .acting_as(&admin)
+            .with_session(json!({"account_access_version": admin.access_version}))
             .json(input)
             .await
-            .assert_redirect_to("/users");
+            .assert_ok()
+            .assert_inertia()
+            .component("users/Form")
+            .has_flash("access");
         let saved = User::query()
             .filter(User::email.eq(format!("person{index}@example.com")))
             .first()
             .await?
             .unwrap();
         assert_eq!(saved.role, role);
-        assert!(laravel::hash::check("simple", saved.password.as_ref().unwrap()).await);
+        assert!(saved.password.is_none());
+        assert!(saved.username.is_none());
     }
     Ok(())
 }
@@ -125,6 +144,7 @@ async fn admins_can_edit_a_users_details_and_role(app: Application) -> laravel::
     let path = format!("/users/{}", target.id);
     app.put(&path)
         .acting_as(&admin)
+        .with_session(json!({"account_access_version": admin.access_version}))
         .json(json!({"name": "New name", "email": target.email, "role": "betrothed"}))
         .await
         .assert_redirect_to("/users");
@@ -134,6 +154,7 @@ async fn admins_can_edit_a_users_details_and_role(app: Application) -> laravel::
     assert!(laravel::hash::check("password", saved.password.as_ref().unwrap()).await);
     app.put(&path)
         .acting_as(&admin)
+        .with_session(json!({"account_access_version": admin.access_version}))
         .json(json!({"name": "New name", "email": "NEW@example.com", "role": "wedding_party"}))
         .await
         .assert_redirect_to("/users");
@@ -150,12 +171,14 @@ async fn forged_admin_roles_are_rejected(app: Application) -> laravel::Result<()
     let target = account(Role::Guest).await?;
     app.post("/users")
         .acting_as(&admin)
+        .with_session(json!({"account_access_version": admin.access_version}))
         .json(details("admin"))
         .await
         .assert_status(422)
         .assert_invalid(&["role"]);
     app.put(format!("/users/{}", target.id))
         .acting_as(&admin)
+        .with_session(json!({"account_access_version": admin.access_version}))
         .json(details("admin"))
         .await
         .assert_status(422)
@@ -171,10 +194,12 @@ async fn admin_accounts_cannot_be_edited_on_the_web(app: Application) -> laravel
     for target in [&admin, &account(Role::Admin).await?] {
         app.get(format!("/users/{}/edit", target.id))
             .acting_as(&admin)
+            .with_session(json!({"account_access_version": admin.access_version}))
             .await
             .assert_forbidden();
         app.put(format!("/users/{}", target.id))
             .acting_as(&admin)
+            .with_session(json!({"account_access_version": admin.access_version}))
             .json(details("guest"))
             .await
             .assert_forbidden();
@@ -189,20 +214,23 @@ async fn invalid_user_details_are_rejected(app: Application) -> laravel::Result<
     let target = account(Role::Guest).await?;
     app.post("/users")
         .acting_as(&admin)
+        .with_session(json!({"account_access_version": admin.access_version}))
         .json(json!({"name": "", "email": "invalid", "role": "unknown", "password": "short"}))
         .await
         .assert_status(422)
-        .assert_invalid(&["name", "email", "role", "password"]);
+        .assert_invalid(&["name", "email", "role"]);
     let mut duplicate = details("guest");
     duplicate["email"] = json!(target.email);
     app.post("/users")
         .acting_as(&admin)
+        .with_session(json!({"account_access_version": admin.access_version}))
         .json(duplicate)
         .await
         .assert_status(422)
         .assert_invalid(&["email"]);
     app.put(format!("/users/{}", target.id))
         .acting_as(&admin)
+        .with_session(json!({"account_access_version": admin.access_version}))
         .json(json!({"name": "Alex", "email": admin.email, "role": "guest"}))
         .await
         .assert_status(422)
@@ -222,7 +250,10 @@ async fn login_returns_admins_to_the_requested_users_page(app: Application) -> l
         .component("auth/Login");
     app.post("/login")
         .with_session(json!({"url.intended": "/users"}))
-        .form([("email", admin.email.as_deref().unwrap()), ("password", "password")])
+        .form([
+            ("username", admin.username.as_deref().unwrap()),
+            ("password", "password"),
+        ])
         .await
         .assert_redirect_to("/users");
     Ok(())

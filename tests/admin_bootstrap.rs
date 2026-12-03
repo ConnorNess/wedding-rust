@@ -6,6 +6,7 @@ fn bootstrap_app() -> Application {
         .with_envs([
             ("WEDDING_ADMIN_NAME", "Site owner"),
             ("WEDDING_ADMIN_EMAIL", "bootstrap@example.com"),
+            ("WEDDING_ADMIN_USERNAME", "bootstrap"),
             (
                 "WEDDING_ADMIN_PASSWORD_FILE",
                 "/tmp/wedding-admin-bootstrap-test-password",
@@ -37,6 +38,7 @@ async fn bootstrap_does_not_promote_existing_guests(app: Application) -> laravel
     let user = laravel::model::create!(User {
         name: "Guest",
         email: "bootstrap@example.com",
+        username: "bootstrap",
         password: "guest-test-password",
     })
     .await?;
