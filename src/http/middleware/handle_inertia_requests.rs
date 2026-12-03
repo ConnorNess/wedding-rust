@@ -5,10 +5,16 @@ pub struct HandleInertiaRequests;
 
 impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
+        let user: Option<crate::models::User> = request.user().await?;
         Ok(props! {
             name => laravel::config().app.name.clone(),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
+            user => user.map(|user| serde_json::json!({ "id": user.id, "name": user.name, "role": user.role })),
         })
+    }
+
+    fn configure(&self, config: inertia::Config) -> inertia::Config {
+        config.encrypt_history(true)
     }
 
     fn error_page(&self) -> Option<&str> {

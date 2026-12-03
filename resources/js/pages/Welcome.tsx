@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import AccountNav from '../components/account-nav';
 
 const SectionContent = lazy(() => import('../components/section-content'));
 
@@ -58,6 +59,9 @@ export default function Welcome() {
     return (
         <main className="min-h-screen bg-zinc-50 px-6 py-16 text-zinc-900 sm:px-10">
             <div className="mx-auto max-w-6xl">
+                <div className="mb-8">
+                    <AccountNav />
+                </div>
                 <h1 className="text-4xl font-semibold tracking-tight">App title</h1>
 
                 <div className="mt-10 flex flex-col gap-12">

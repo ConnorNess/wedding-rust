@@ -35,6 +35,100 @@ Keep `.env` and its `APP_KEY` across restarts. Startup never generates a new key
 Keep an existing `.env` when updating or restoring a checkout. Generate a separate
 key once for each new environment.
 
+## Administrator provisioning
+
+Create an administrator interactively with a hidden password prompt (6 characters
+minimum, 72 bytes maximum):
+
+```sh
+docker compose exec app target/debug/wedding-rust admin:create "Site owner" admin
+```
+
+On a deployment, use `target/release/wedding-rust` and both Compose files.
+The command refuses to overwrite or promote any existing account.
+The second argument is the sign-in username. Add `--email owner@example.com`
+to set an optional contact address. Usernames are case-insensitive and use
+3–40 letters, digits, dots, underscores or hyphens.
+
+Recover an Admin account through a new hidden password prompt:
+
+```sh
+docker compose exec app target/debug/wedding-rust admin:reset-password admin
+```
+
+This invalidates the Admin's existing sessions. Admin accounts cannot be changed
+or recovered through the web interface.
+
+For unattended startup, set `WEDDING_ADMIN_NAME`, `WEDDING_ADMIN_USERNAME`, and
+`WEDDING_ADMIN_PASSWORD_FILE` in the container environment. Mount a UTF-8 password
+file at that container path with a read-only volume or Docker secret; the file
+may end with a newline. For example, add this to a private Compose override:
+
+```yaml
+services:
+    app:
+        environment:
+            WEDDING_ADMIN_NAME: 'Site owner'
+            WEDDING_ADMIN_USERNAME: admin
+            WEDDING_ADMIN_EMAIL: owner@example.com
+            WEDDING_ADMIN_PASSWORD_FILE: /run/secrets/wedding_admin_password
+        volumes:
+            - ./storage/app/admin-password:/run/secrets/wedding_admin_password:ro
+```
+
+Keep the password file outside version control. Startup provisions the Admin after
+migrations, before serving requests. Repeated startup leaves an existing Admin's
+name and credentials unchanged; an existing non-admin username or duplicate email
+causes an error. `WEDDING_ADMIN_EMAIL` is optional and must be unique if set.
+Incomplete configuration or an unreadable password file for a new Admin stops startup.
+Remove the provisioning settings and mount after setup if preferred.
+
+Admin accounts are provisioned only through commands or startup. Other users are
+created by an Admin or Betrothed in the Users section; public registration is unavailable.
+The website requires login: visitors land on the sign-in page, and signing out
+returns them there. Signed-in users can access the home page.
+The roles are Admin, Betrothed, Chief attendant, Wedding party and Guest. Any
+number of people can be Betrothed; roles make no assumptions about relationships.
+
+## Guest access and account setup
+
+Local development includes 12 sample users, created once by the
+`2026_12_03_000002_add_local_test_users` migration. It skips every environment
+except `APP_ENV=local` and never creates Admin accounts. Known sample credentials
+are for local testing only.
+
+| Username | Role | Password |
+| --- | --- | --- |
+| `test.alex`, `test.jordan`, `test.taylor` | Betrothed | `testing` |
+| `test.morgan`, `test.robin` | Chief attendant | `testing` |
+| `test.riley`, `test.casey`, `test.avery` | Wedding party | `testing` |
+
+Guest codes: Sam uses `TESTGUEST00000000001`, Charlie uses
+`TESTGUEST00000000002`, Jamie uses `TESTGUEST00000000003`, and Drew uses
+`TESTGUEST00000000004`. All 12 sample accounts are active.
+
+Create each person with their name, role and optional unique email. Guests receive
+a personal reusable link and a code; other non-admins receive a seven-day setup
+link to choose their own username and password. No email delivery is required.
+Password sign-in is for non-Guest accounts; Guests use their code or access link.
+
+New links are displayed only once. Copy and share them privately before leaving
+the page. Existing links cannot be retrieved. Admin and Betrothed users can edit
+all non-admins, including other Betrothed users, and generate replacement links
+or revoke access. Replacements invalidate older links and existing sessions;
+reissuing setup for an active account also disables its password until setup is
+completed again. The existing username stays reserved during recovery.
+
+Role changes require confirmation and end existing sessions. Moving between Guest
+and another role clears old credentials and produces a new link for the new role.
+Changes between other non-admin roles retain completed credentials. Actions on
+your own account sign you out immediately; save any replacement link displayed.
+
+Link secrets use URL fragments, which are removed by the page before submission.
+The database stores only their SHA-256 hashes. Setup tokens are single-use; Guest
+codes remain valid until replaced or revoked. Account access is tied to a session
+version so revocation works even when the user has no password.
+
 ## Homelab deployment
 
 Use a dedicated checkout on the homelab host, for example `~/docker/wedding-rust`.
