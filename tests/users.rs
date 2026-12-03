@@ -113,7 +113,7 @@ async fn admins_can_create_each_non_admin_role(app: Application) -> laravel::Res
             .await?
             .unwrap();
         assert_eq!(saved.role, role);
-        assert!(laravel::hash::check("simple", &saved.password).await);
+        assert!(laravel::hash::check("simple", saved.password.as_ref().unwrap()).await);
     }
     Ok(())
 }
@@ -131,13 +131,16 @@ async fn admins_can_edit_a_users_details_and_role(app: Application) -> laravel::
     let saved = User::find_or_fail(target.id).await?;
     assert_eq!(saved.name, "New name");
     assert_eq!(saved.role, Role::Betrothed);
-    assert!(laravel::hash::check("password", &saved.password).await);
+    assert!(laravel::hash::check("password", saved.password.as_ref().unwrap()).await);
     app.put(&path)
         .acting_as(&admin)
         .json(json!({"name": "New name", "email": "NEW@example.com", "role": "wedding_party"}))
         .await
         .assert_redirect_to("/users");
-    assert_eq!(User::find_or_fail(target.id).await?.email, "new@example.com");
+    assert_eq!(
+        User::find_or_fail(target.id).await?.email.as_deref(),
+        Some("new@example.com")
+    );
     Ok(())
 }
 
@@ -219,7 +222,7 @@ async fn login_returns_admins_to_the_requested_users_page(app: Application) -> l
         .component("auth/Login");
     app.post("/login")
         .with_session(json!({"url.intended": "/users"}))
-        .form([("email", admin.email.as_str()), ("password", "password")])
+        .form([("email", admin.email.as_deref().unwrap()), ("password", "password")])
         .await
         .assert_redirect_to("/users");
     Ok(())

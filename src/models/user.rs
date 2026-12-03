@@ -10,12 +10,16 @@ use serde::{Deserialize, Serialize};
 pub struct User {
     pub id: i64,
     pub name: String,
-    pub email: String,
+    pub email: Option<String>,
+    pub username: Option<String>,
+    #[default]
+    #[serde(skip)]
+    pub access_version: i64,
     #[default]
     pub role: Role,
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
-    pub password: PasswordHash,
+    pub password: Option<PasswordHash>,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
     pub created_at: Timestamp,

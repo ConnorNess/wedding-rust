@@ -27,7 +27,7 @@ async fn bootstrap_provisions_once_without_resetting_credentials(app: Applicatio
         .await?
         .unwrap();
     assert_eq!(user.role, Role::Admin);
-    assert!(laravel::hash::check("simple", &user.password).await);
+    assert!(laravel::hash::check("simple", user.password.as_ref().unwrap()).await);
     app.assert_database_count("users", 1).await;
     Ok(())
 }

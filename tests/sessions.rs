@@ -5,7 +5,10 @@ use laravel::testing::prelude::*;
 async fn users_can_sign_in_with_their_provisioned_account(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     app.post("/login")
-        .form([("email", user.email.to_uppercase().as_str()), ("password", "password")])
+        .form([
+            ("email", user.email.as_deref().unwrap().to_uppercase().as_str()),
+            ("password", "password"),
+        ])
         .await
         .assert_redirect_to("/")
         .assert_authenticated_as(&user);
