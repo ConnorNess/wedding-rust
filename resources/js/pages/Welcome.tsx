@@ -1,73 +1,57 @@
-import { useEffect, useRef, useState } from 'react';
+const sections = [
+    {
+        title: 'Guest facing',
+        cards: [
+            'Welcome',
+            'RSVP',
+            'Wedding Details',
+            'Travel and stay',
+            'Schedule',
+            'FAQs',
+            'Gift Information',
+            'Contact page',
+            'Photo Sharing',
+        ],
+    },
+    {
+        title: 'Organizer',
+        cards: [
+            'Guest list',
+            'Seating and tables',
+            'Checklists',
+            'Invoices',
+            'Supplier management',
+            'Timetable management',
+            'Notifications',
+        ],
+    },
+];
 
-import laravel from '../../images/laravel.svg';
-import sky from '../../images/sky.webp';
-
-interface Props {
-    laravelVersion: string;
-}
-
-const docs = 'https://laravel.com/rust/docs';
-
-export default function Welcome({ laravelVersion }: Props) {
+export default function Welcome() {
     return (
-        <>
-            <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-white text-[#706f6c]">
-                <Terrain />
+        <main className="min-h-screen bg-zinc-50 px-6 py-16 text-zinc-900 sm:px-10">
+            <div className="mx-auto max-w-6xl">
+                <h1 className="text-4xl font-semibold tracking-tight">App title</h1>
 
-                <footer className="absolute inset-x-0 bottom-6 flex items-center justify-center gap-4">
-                    <img
-                        src={laravel}
-                        alt="Laravel"
-                        title={`Laravel for Rust v${laravelVersion}`}
-                        className="h-6 w-auto opacity-65"
-                    />
-                    <a
-                        href={docs}
-                        target="_blank"
-                        className="font-medium text-zinc-450 underline decoration-zinc-500/30 underline-offset-4 transition hover:decoration-zinc-500 text-[11px]"
-                    >
-                        Documentation
-                    </a>
-                </footer>
+                <div className="mt-10 flex flex-col gap-12">
+                    {sections.map((section) => (
+                        <section key={section.title}>
+                            <h2 className="text-xl font-semibold tracking-tight">{section.title}</h2>
+
+                            <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                                {section.cards.map((title) => (
+                                    <article
+                                        key={title}
+                                        className="h-56 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm"
+                                    >
+                                        <h3 className="text-lg font-medium">{title}</h3>
+                                    </article>
+                                ))}
+                            </div>
+                        </section>
+                    ))}
+                </div>
             </div>
-        </>
-    );
-}
-
-/** Draws the WebGPU terrain, keeping the sky image for browsers without WebGPU. */
-function Terrain() {
-    const canvas = useRef<HTMLCanvasElement>(null);
-    const [rendering, setRendering] = useState(false);
-
-    useEffect(() => {
-        let stop: (() => void) | undefined;
-        let cancelled = false;
-
-        import('../welcome/terrain')
-            .then(({ renderTerrain }) => renderTerrain(canvas.current!))
-            .then((dispose) => {
-                if (cancelled) return dispose();
-                stop = dispose;
-                setRendering(true);
-            })
-            .catch(() => undefined);
-
-        return () => {
-            cancelled = true;
-            stop?.();
-        };
-    }, []);
-
-    return (
-        <>
-            {!rendering && (
-                <div
-                    className="absolute inset-0 bg-cover bg-top bg-no-repeat opacity-20"
-                    style={{ backgroundImage: `url(${sky})` }}
-                />
-            )}
-            <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
-        </>
+        </main>
     );
 }

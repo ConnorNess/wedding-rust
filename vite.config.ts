@@ -5,6 +5,8 @@ import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
+const appOrigin = process.env.VITE_APP_ORIGIN ?? 'http://127.0.0.1:8090';
+
 export default defineConfig({
     lint: {
         ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**'],
@@ -33,7 +35,7 @@ export default defineConfig({
         port: 5173,
         strictPort: true,
         origin: `http://127.0.0.1:${process.env.VITE_PORT ?? '5174'}`,
-        cors: { origin: process.env.VITE_APP_ORIGIN ?? 'http://127.0.0.1:8090' },
+        cors: { origin: [appOrigin, `http://localhost:${new URL(appOrigin).port}`] },
         hmr: { host: '127.0.0.1', clientPort: Number(process.env.VITE_PORT ?? '5174') },
         // The app writes to storage/ and Cargo to target/: neither is a change to the frontend.
         watch: { usePolling: true, ignored: ['**/storage/**', '**/target/**'] },
