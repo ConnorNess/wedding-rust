@@ -16,7 +16,7 @@ pub struct NewUser {
     email: String,
     #[validate(required)]
     role: Role,
-    #[validate(required, min_length(12))]
+    #[validate(required, min_length(6))]
     password: Password,
 }
 

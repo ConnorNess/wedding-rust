@@ -4,7 +4,7 @@ use laravel::testing::prelude::*;
 #[laravel::test]
 async fn command_creates_an_admin(app: Application) -> laravel::Result<()> {
     app.command_args(["admin:create", "Site owner", "OWNER@example.com"])
-        .expects_password("Choose an admin password", "a-long-admin-password")
+        .expects_password("Choose an admin password", "simple")
         .await
         .assert_successful();
     let user = User::query()
@@ -14,7 +14,7 @@ async fn command_creates_an_admin(app: Application) -> laravel::Result<()> {
         .unwrap();
     assert_eq!(user.name, "Site owner");
     assert_eq!(user.role, Role::Admin);
-    assert!(laravel::hash::check("a-long-admin-password", &user.password).await);
+    assert!(laravel::hash::check("simple", &user.password).await);
     Ok(())
 }
 

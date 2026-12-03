@@ -17,7 +17,7 @@ fn bootstrap_app() -> Application {
 #[laravel::test(app = bootstrap_app)]
 async fn bootstrap_provisions_once_without_resetting_credentials(app: Application) -> laravel::Result<()> {
     let path = "/tmp/wedding-admin-bootstrap-test-password";
-    tokio::fs::write(path, "initial-test-password\n").await?;
+    tokio::fs::write(path, "simple\n").await?;
     app.command("admin:bootstrap").await.assert_successful();
     tokio::fs::remove_file(path).await?;
     app.command("admin:bootstrap").await.assert_successful();
@@ -27,7 +27,7 @@ async fn bootstrap_provisions_once_without_resetting_credentials(app: Applicatio
         .await?
         .unwrap();
     assert_eq!(user.role, Role::Admin);
-    assert!(laravel::hash::check("initial-test-password", &user.password).await);
+    assert!(laravel::hash::check("simple", &user.password).await);
     app.assert_database_count("users", 1).await;
     Ok(())
 }

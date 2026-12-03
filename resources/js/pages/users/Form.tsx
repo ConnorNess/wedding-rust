@@ -90,14 +90,14 @@ export default function UserForm({ account }: { account: Account | null }) {
                                         name="password"
                                         type="password"
                                         autoComplete="new-password"
-                                        minLength={12}
+                                        minLength={6}
                                         required
                                         className="rounded-lg border border-zinc-300 bg-white p-3"
                                         aria-invalid={!!errors.password}
                                         aria-describedby="password-hint password-error"
                                     />
                                     <span id="password-hint" className="text-sm text-zinc-600">
-                                        At least 12 characters, up to 72 bytes. Share these sign-in details privately
+                                        At least 6 characters, up to 72 bytes. Share these sign-in details privately
                                         with the user.
                                     </span>
                                     {errors.password && (

@@ -37,7 +37,7 @@ key once for each new environment.
 
 ## Administrator provisioning
 
-Create an administrator interactively with a hidden password prompt (12 characters
+Create an administrator interactively with a hidden password prompt (6 characters
 minimum, 72 bytes maximum):
 
 ```sh

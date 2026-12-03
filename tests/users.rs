@@ -6,7 +6,7 @@ async fn account(role: Role) -> laravel::Result<User> {
 }
 
 fn details(role: &str) -> serde_json::Value {
-    json!({ "name": "Alex", "email": "alex@example.com", "role": role, "password": "a-long-test-password" })
+    json!({ "name": "Alex", "email": "alex@example.com", "role": role, "password": "simple" })
 }
 
 #[laravel::test]
@@ -113,7 +113,7 @@ async fn admins_can_create_each_non_admin_role(app: Application) -> laravel::Res
             .await?
             .unwrap();
         assert_eq!(saved.role, role);
-        assert!(laravel::hash::check("a-long-test-password", &saved.password).await);
+        assert!(laravel::hash::check("simple", &saved.password).await);
     }
     Ok(())
 }

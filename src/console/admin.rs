@@ -62,8 +62,8 @@ async fn bootstrap(config: Section<AdminBootstrap>, console: &mut Console) -> la
 }
 
 async fn save_admin(details: AdminDetails, password: &str, console: &mut Console) -> laravel::Result<u8> {
-    if password.chars().count() < 12 || password.len() > 72 {
-        console.error("Use at least 12 characters and at most 72 bytes.");
+    if password.chars().count() < 6 || password.len() > 72 {
+        console.error("Use at least 6 characters and at most 72 bytes.");
         return Ok(1);
     }
 
